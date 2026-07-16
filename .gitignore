@@ -1,0 +1,25 @@
+# ─── OS ───────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ─── Editor ───────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ─── Never commit these ───────────────────────────────
+# Pricelist converter — local machine only
+ebc_pricelist_converter.py
+*.py
+
+# Price data — lives on Google Drive, not GitHub
+*.json
+*.xlsx
+*.xls
+*.csv
+
+# Spec doc — internal only
+*.docx
+*.doc
+*.pdf
