@@ -8,8 +8,8 @@ Thumbs.db
 *.swp
 *.swo
 
-# ─── Never commit these ───────────────────────────────
-# Pricelist converter — local machine only
+# ─── Internal tooling — local only ───────────────────
+# Pricelist converter
 ebc_pricelist_converter.py
 *.py
 
@@ -19,8 +19,11 @@ ebc_pricelist_converter.py
 *.xls
 *.csv
 
-# Spec doc and task files — internal only
+# Spec, tasks and internal docs
 *.docx
 *.doc
 *.pdf
 TASKS.md
+
+# Apps Script — contains sheet/file IDs, deploy via Google editor
+apps-script/
