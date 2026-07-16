@@ -19,7 +19,8 @@ ebc_pricelist_converter.py
 *.xls
 *.csv
 
-# Spec doc — internal only
+# Spec doc and task files — internal only
 *.docx
 *.doc
 *.pdf
+TASKS.md
