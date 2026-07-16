@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stop Shop Automotive</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="container">
+      <h1 class="header__title">Stop Shop Automotive</h1>
+      <p class="header__sub">EBC Brake Parts — Direct Pricing</p>
+      <p class="header__version" id="price-version"></p>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- SECTION 1: VEHICLE SELECTOR -->
+    <section class="card" id="section-vehicle">
+      <h2 class="section-title">Find Parts for Your Vehicle</h2>
+      <div class="selector-grid">
+        <div class="field">
+          <label for="make-select">Make</label>
+          <select id="make-select" disabled>
+            <option value="">Loading...</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="model-select">Model</label>
+          <select id="model-select" disabled>
+            <option value="">Select make first</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="year-select">Year</label>
+          <select id="year-select" disabled>
+            <option value="">Select model first</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn--primary btn--full" id="find-parts-btn" disabled>
+        Find Parts
+      </button>
+    </section>
+
+    <!-- SECTION 2: PARTS RESULTS -->
+    <section class="card hidden" id="section-parts">
+      <h2 class="section-title" id="parts-vehicle-title"></h2>
+      <div id="parts-loading" class="loading hidden">
+        <div class="spinner"></div>
+        <p>Loading parts...</p>
+      </div>
+      <div id="parts-results"></div>
+    </section>
+
+    <!-- SECTION 3: ORDER SUMMARY / CART -->
+    <section class="card hidden" id="section-cart">
+      <h2 class="section-title">Your Order</h2>
+      <div id="cart-items"></div>
+      <div class="cart-totals">
+        <div class="cart-row">
+          <span>Subtotal (excl VAT)</span>
+          <span id="subtotal-excl">R0</span>
+        </div>
+        <div class="cart-row">
+          <span>VAT (15%)</span>
+          <span id="vat-amount">R0</span>
+        </div>
+        <div class="cart-row cart-row--total">
+          <span>Total</span>
+          <span id="total-incl">R0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: CUSTOMER DETAILS -->
+    <section class="card hidden" id="section-details">
+      <h2 class="section-title">Your Details</h2>
+      <div class="field">
+        <label for="customer-name">Name <span class="required">*</span></label>
+        <input type="text" id="customer-name" placeholder="Your full name" autocomplete="name" />
+      </div>
+      <div class="field">
+        <label for="customer-phone">Phone <span class="required">*</span></label>
+        <input type="tel" id="customer-phone" placeholder="e.g. 082 123 4567" autocomplete="tel" />
+      </div>
+      <div class="field">
+        <label for="customer-email">Email <span class="optional">(optional)</span></label>
+        <input type="email" id="customer-email" placeholder="your@email.com" autocomplete="email" />
+      </div>
+    </section>
+
+    <!-- SECTION 5: PAYMENT INFO -->
+    <section class="card hidden" id="section-payment">
+      <h2 class="section-title">Payment</h2>
+      <p class="payment-intro">Please EFT the total amount to:</p>
+      <div class="payment-details">
+        <div class="payment-row">
+          <span class="payment-label">Bank</span>
+          <span class="payment-value" id="pay-bank"></span>
+        </div>
+        <div class="payment-row">
+          <span class="payment-label">Account</span>
+          <span class="payment-value" id="pay-account"></span>
+        </div>
+        <div class="payment-row">
+          <span class="payment-label">Type</span>
+          <span class="payment-value" id="pay-type"></span>
+        </div>
+        <div class="payment-row">
+          <span class="payment-label">Branch</span>
+          <span class="payment-value" id="pay-branch"></span>
+        </div>
+        <div class="payment-row">
+          <span class="payment-label">Reference</span>
+          <span class="payment-value" id="pay-ref"></span>
+        </div>
+      </div>
+      <p class="payment-pop">
+        Send proof of payment via WhatsApp to
+        <a id="pay-whatsapp" href="#" target="_blank" rel="noopener"></a>
+      </p>
+    </section>
+
+    <!-- SECTION 6: SUBMIT -->
+    <section class="card hidden" id="section-submit">
+      <button class="btn btn--primary btn--full btn--large" id="submit-btn">
+        Place Order
+      </button>
+      <p class="disclaimer">Prices subject to change. Stock subject to availability.</p>
+    </section>
+
+    <!-- ORDER CONFIRMATION -->
+    <section class="card hidden" id="section-confirmation">
+      <div class="confirmation">
+        <div class="confirmation__icon">✓</div>
+        <h2 class="confirmation__title">Order Received!</h2>
+        <p class="confirmation__order" id="confirmation-order-number"></p>
+        <p class="confirmation__total" id="confirmation-total"></p>
+        <p class="confirmation__instruction" id="confirmation-instruction"></p>
+        <a class="btn btn--whatsapp btn--full" id="confirmation-whatsapp" href="#" target="_blank" rel="noopener">
+          Send Proof of Payment via WhatsApp
+        </a>
+        <button class="btn btn--secondary btn--full" id="new-order-btn">
+          Start New Order
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- STICKY CART (mobile) -->
+  <div class="sticky-cart hidden" id="sticky-cart">
+    <span id="sticky-cart-count"></span>
+    <span id="sticky-cart-total"></span>
+    <button class="btn btn--small" onclick="scrollToCart()">View Order</button>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container">
+      <p id="footer-address"></p>
+      <p>
+        <a id="footer-whatsapp" href="#" target="_blank" rel="noopener">WhatsApp Us</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
