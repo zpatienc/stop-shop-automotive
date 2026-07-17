@@ -59,6 +59,8 @@ async function loadConfig() {
     setWhatsApp('pay-whatsapp',        waBaseUrl, '+' + waNumber);
     setWhatsApp('footer-whatsapp',     waBaseUrl, 'WhatsApp Us');
     setWhatsApp('confirmation-whatsapp', waBaseUrl + '?text=Hi%2C+here+is+my+proof+of+payment+for+my+Stop+Shop+order.', null);
+    const notListedLink = document.getElementById('not-listed-link');
+    if (notListedLink) notListedLink.href = waBaseUrl + '?text=Hi%2C+my+vehicle+is+not+listed+on+the+Stop+Shop+site.+Can+you+help+me+with+a+quote%3F';
 
     // Footer
     setText('footer-address', data.collection_address || '');
@@ -384,6 +386,9 @@ function showOrderSections() {
   show('section-details');
   show('section-payment');
   show('section-submit');
+  const btn = document.getElementById('submit-btn');
+  btn.disabled    = false;
+  btn.textContent = 'PLACE ORDER →';
 }
 
 function hideOrderSections() {

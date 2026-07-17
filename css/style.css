@@ -506,6 +506,19 @@ body {
   margin-top: 8px;
 }
 
+.not-listed {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  text-align: center;
+  margin-top: 12px;
+  color: #555;
+}
+.not-listed a {
+  color: var(--navy);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
 /* ── Confirmation ───────────────────────────────────────────── */
 .confirmation { text-align: center; padding: 10px 0; }
 
