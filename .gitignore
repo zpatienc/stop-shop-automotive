@@ -24,6 +24,7 @@ ebc_pricelist_converter.py
 *.doc
 *.pdf
 TASKS.md
+*_spec.md
 
 # Apps Script — contains sheet/file IDs, deploy via Google editor
 apps-script/
