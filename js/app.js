@@ -8,6 +8,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbwksYF4Tn8ZRJH_FP7ia_xI
 // ── State ────────────────────────────────────────────────────
 let cart            = [];
 let currentVehicle  = '';
+let currentVariant  = '';
 let publicConfig    = {};
 
 // ── Helpers ──────────────────────────────────────────────────
@@ -97,14 +98,17 @@ async function loadMakes() {
 }
 
 async function onMakeChange() {
-  const make     = document.getElementById('make-select').value;
-  const modelSel = document.getElementById('model-select');
-  const yearSel  = document.getElementById('year-select');
+  const make        = document.getElementById('make-select').value;
+  const modelSel    = document.getElementById('model-select');
+  const variantSel  = document.getElementById('variant-select');
+  const yearSel     = document.getElementById('year-select');
 
-  modelSel.innerHTML = '<option value="">Loading...</option>';
-  modelSel.disabled  = true;
-  yearSel.innerHTML  = '<option value="">Select model first</option>';
-  yearSel.disabled   = true;
+  modelSel.innerHTML   = '<option value="">Loading...</option>';
+  modelSel.disabled    = true;
+  variantSel.innerHTML = '<option value="">Select model first</option>';
+  variantSel.disabled  = true;
+  yearSel.innerHTML    = '<option value="">Select variant first</option>';
+  yearSel.disabled     = true;
   document.getElementById('find-parts-btn').disabled = true;
 
   if (!make) return;
@@ -121,17 +125,47 @@ async function onMakeChange() {
 }
 
 async function onModelChange() {
-  const make    = document.getElementById('make-select').value;
-  const model   = document.getElementById('model-select').value;
-  const yearSel = document.getElementById('year-select');
+  const make       = document.getElementById('make-select').value;
+  const model      = document.getElementById('model-select').value;
+  const variantSel = document.getElementById('variant-select');
+  const yearSel    = document.getElementById('year-select');
+
+  variantSel.innerHTML = '<option value="">Loading...</option>';
+  variantSel.disabled  = true;
+  yearSel.innerHTML    = '<option value="">Select variant first</option>';
+  yearSel.disabled     = true;
+  document.getElementById('find-parts-btn').disabled = true;
+
+  if (!make || !model) return;
+
+  const data = await apiFetch({ action: 'getVariants', make, model });
+
+  variantSel.innerHTML = '<option value="">Select variant</option>';
+  if (data.success) {
+    data.variants.forEach(v => {
+      const yearRange = v.years.length
+        ? ` (${Math.min(...v.years)}–${Math.max(...v.years)})`
+        : '';
+      variantSel.insertAdjacentHTML('beforeend',
+        `<option value="${escapeAttr(v.name)}">${v.name}${yearRange}</option>`);
+    });
+    variantSel.disabled = false;
+  }
+}
+
+async function onVariantChange() {
+  const make       = document.getElementById('make-select').value;
+  const model      = document.getElementById('model-select').value;
+  const variant    = document.getElementById('variant-select').value;
+  const yearSel    = document.getElementById('year-select');
 
   yearSel.innerHTML = '<option value="">Loading...</option>';
   yearSel.disabled  = true;
   document.getElementById('find-parts-btn').disabled = true;
 
-  if (!make || !model) return;
+  if (!make || !model || !variant) return;
 
-  const data = await apiFetch({ action: 'getYears', make, model });
+  const data = await apiFetch({ action: 'getYears', make, model, variant });
 
   yearSel.innerHTML = '<option value="">Select year</option>';
   if (data.success) {
@@ -149,23 +183,25 @@ function onYearChange() {
 
 // ── Parts search ─────────────────────────────────────────────
 async function findParts() {
-  const make  = document.getElementById('make-select').value;
-  const model = document.getElementById('model-select').value;
-  const year  = document.getElementById('year-select').value;
+  const make    = document.getElementById('make-select').value;
+  const model   = document.getElementById('model-select').value;
+  const variant = document.getElementById('variant-select').value;
+  const year    = document.getElementById('year-select').value;
 
-  if (!make || !model || !year) return;
+  if (!make || !model || !variant || !year) return;
 
+  currentVariant = variant;
   currentVehicle = `${make} ${model} ${year}`;
 
   show('section-parts');
   show('parts-loading');
   hide('parts-results');
-  document.getElementById('parts-vehicle-title').textContent = currentVehicle;
+  document.getElementById('parts-vehicle-title').textContent = `${make} ${model} — ${variant} — ${year}`;
   document.getElementById('parts-results').innerHTML = '';
 
   document.getElementById('parts-vehicle-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-  const data = await apiFetch({ action: 'getParts', make, model, year });
+  const data = await apiFetch({ action: 'getParts', make, model, variant, year });
 
   hide('parts-loading');
   show('parts-results');
@@ -382,6 +418,7 @@ async function submitOrder() {
       customer_phone: phone,
       customer_email: email,
       vehicle:        currentVehicle,
+      variant:        currentVariant,
       items:          cart.map(i => ({ ebc_number: i.ebc_number, qty: i.qty }))
     };
 
@@ -435,7 +472,8 @@ function showConfirmation(data) {
 function startNewOrder() {
   hide('section-confirmation');
   show('section-vehicle');
-  cart = [];
+  cart           = [];
+  currentVariant = '';
   updateCartDisplay();
   document.getElementById('customer-name').value  = '';
   document.getElementById('customer-phone').value = '';
@@ -447,6 +485,7 @@ function startNewOrder() {
 function bindEvents() {
   document.getElementById('make-select').addEventListener('change', onMakeChange);
   document.getElementById('model-select').addEventListener('change', onModelChange);
+  document.getElementById('variant-select').addEventListener('change', onVariantChange);
   document.getElementById('year-select').addEventListener('change', onYearChange);
   document.getElementById('find-parts-btn').addEventListener('click', findParts);
   document.getElementById('submit-btn').addEventListener('click', submitOrder);
