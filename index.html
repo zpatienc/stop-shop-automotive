@@ -11,9 +11,18 @@
   <!-- HEADER -->
   <header class="header">
     <div class="container">
-      <h1 class="header__title">Stop Shop Automotive</h1>
+      <div class="header__logos">
+        <img class="header__logo" src="css/logo-sb.jpg" alt="Sabali's Motor Spares">
+        <div class="header__divider"></div>
+        <img class="header__logo" src="css/logo.jpg" alt="Stop Shop Automotive">
+        <div class="header__brand">
+          <h1 class="header__title">Stop Shop Automotive</h1>
+          <p class="header__division">A division of Sabali's Motor Spares</p>
+        </div>
+      </div>
       <p class="header__sub">EBC Brake Parts — Direct Pricing</p>
       <p class="header__version" id="price-version"></p>
+      <button class="home-btn" id="home-btn">&#8962; Home</button>
     </div>
   </header>
 
@@ -148,6 +157,9 @@
         <p class="confirmation__order" id="confirmation-order-number"></p>
         <p class="confirmation__total" id="confirmation-total"></p>
         <p class="confirmation__instruction" id="confirmation-instruction"></p>
+        <button class="btn btn--invoice btn--full" id="download-invoice-btn">
+          &#8681; Download Invoice
+        </button>
         <a class="btn btn--whatsapp btn--full" id="confirmation-whatsapp" href="#" target="_blank" rel="noopener">
           Send Proof of Payment via WhatsApp
         </a>

@@ -429,7 +429,9 @@ async function submitOrder() {
     const data = await res.json();
 
     if (data.success) {
-      showConfirmation(data);
+      const customerDetails = { name, phone, email, vehicle: currentVehicle };
+      const cartSnapshot = cart.map(i => ({ ...i }));
+      showConfirmation(data, customerDetails, cartSnapshot);
     } else {
       alert('Order failed: ' + (data.error || 'Unknown error. Please try again.'));
       btn.disabled    = false;
@@ -443,7 +445,9 @@ async function submitOrder() {
   }
 }
 
-function showConfirmation(data) {
+let lastOrder = null;
+
+function showConfirmation(data, customerDetails, cartSnapshot) {
   // Hide order sections
   hide('section-parts');
   hide('section-cart');
@@ -451,6 +455,9 @@ function showConfirmation(data) {
   hide('section-payment');
   hide('section-submit');
   hide('sticky-cart');
+
+  // Store for invoice generation
+  lastOrder = { data, customerDetails, cartSnapshot };
 
   // Show confirmation
   show('section-confirmation');
@@ -469,15 +476,153 @@ function showConfirmation(data) {
   updateCartDisplay();
 }
 
+function downloadInvoice() {
+  if (!lastOrder) return;
+  const { data, customerDetails, cartSnapshot } = lastOrder;
+  const today = new Date().toLocaleDateString('en-ZA', { year: 'numeric', month: 'long', day: 'numeric' });
+
+  const itemRows = cartSnapshot.map(item =>
+    `<tr>
+      <td>${item.ebc_number}${item.description ? ' — ' + item.description : ''}<br><small style="color:#666">${item.grade || ''}</small></td>
+      <td style="text-align:center">${item.qty}</td>
+      <td style="text-align:right">${fmt(item.price_incl_vat)}</td>
+      <td style="text-align:right">${fmt(item.price_incl_vat * item.qty)}</td>
+    </tr>`
+  ).join('');
+
+  const subtotalExcl = Math.round(data.total_incl_vat - data.vat_amount);
+
+  const html = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Invoice ${data.order_number}</title>
+<style>
+  body { font-family: Arial, sans-serif; font-size: 13px; color: #222; margin: 0; padding: 32px; }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 32px; }
+  .header__logos { display: flex; align-items: center; gap: 14px; }
+  .logo { height: 56px; width: auto; object-fit: contain; }
+  .logo-divider { width: 1px; height: 48px; background: #ccc; }
+  .brand-name { font-size: 1rem; font-weight: 700; color: #1a3a6b; line-height: 1.2; }
+  .brand-division { font-size: 0.75rem; color: #888; font-style: italic; }
+  .invoice-title { text-align: right; }
+  .invoice-title h1 { font-size: 2.2rem; font-weight: 900; letter-spacing: 2px; margin: 0; color: #1a3a6b; }
+  .invoice-title p { margin: 2px 0; color: #555; }
+  .meta { display: flex; justify-content: space-between; margin-bottom: 32px; }
+  .bill-to h3 { margin: 0 0 6px; font-size: 0.8rem; color: #888; text-transform: uppercase; }
+  .bill-to p { margin: 2px 0; font-weight: 600; }
+  .summary-box { border: 2px solid #1a3a6b; padding: 10px 16px; text-align: right; }
+  .summary-box .label { color: #888; font-size: 0.85rem; }
+  .summary-box .amount { font-size: 1.3rem; font-weight: 700; color: #1a3a6b; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+  thead tr { background: #1a3a6b; color: #fff; }
+  thead th { padding: 10px 12px; text-align: left; font-size: 0.85rem; }
+  tbody tr:nth-child(even) { background: #f7f7f7; }
+  tbody td { padding: 10px 12px; vertical-align: top; }
+  .totals { width: 260px; margin-left: auto; }
+  .totals td { padding: 4px 8px; }
+  .totals .total-row td { font-weight: 700; font-size: 1rem; border-top: 2px solid #1a3a6b; padding-top: 8px; }
+  .footer { margin-top: 40px; font-size: 0.8rem; color: #888; border-top: 1px solid #ddd; padding-top: 12px; }
+  @media print { body { padding: 0; } button { display: none; } }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header__logos">
+    <img class="logo" src="css/logo-sb.jpg" alt="Sabali's Motor Spares">
+    <div class="logo-divider"></div>
+    <img class="logo" src="css/logo.jpg" alt="Stop Shop Automotive">
+    <div>
+      <div class="brand-name">Stop Shop Automotive</div>
+      <div class="brand-division">A division of Sabali's Motor Spares</div>
+    </div>
+  </div>
+  <div class="invoice-title">
+    <h1>INVOICE</h1>
+    <p># ${data.order_number}</p>
+  </div>
+</div>
+
+<div class="meta">
+  <div class="bill-to">
+    <h3>Bill To</h3>
+    <p>${customerDetails.name}</p>
+    ${customerDetails.email ? '<p>' + customerDetails.email + '</p>' : ''}
+    <p>${customerDetails.phone}</p>
+    <p style="margin-top:8px;color:#555">${customerDetails.vehicle}</p>
+  </div>
+  <div>
+    <table style="width:auto;margin:0">
+      <tr><td style="color:#888;padding:3px 8px">Date</td><td style="padding:3px 8px;font-weight:600">${today}</td></tr>
+      <tr><td style="color:#888;padding:3px 8px">Due Date</td><td style="padding:3px 8px;font-weight:600">${today}</td></tr>
+    </table>
+    <div class="summary-box" style="margin-top:8px">
+      <div class="label">Balance Due</div>
+      <div class="amount">ZAR ${data.total_incl_vat.toLocaleString('en-ZA', {minimumFractionDigits:2})}</div>
+    </div>
+  </div>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th>Item</th>
+      <th style="text-align:center">Qty</th>
+      <th style="text-align:right">Rate</th>
+      <th style="text-align:right">Amount</th>
+    </tr>
+  </thead>
+  <tbody>${itemRows}</tbody>
+</table>
+
+<table class="totals">
+  <tr><td>Subtotal (excl VAT)</td><td style="text-align:right">${fmt(subtotalExcl)}</td></tr>
+  <tr><td>VAT (15%)</td><td style="text-align:right">${fmt(data.vat_amount)}</td></tr>
+  <tr class="total-row"><td>Total</td><td style="text-align:right">ZAR ${data.total_incl_vat.toLocaleString('en-ZA', {minimumFractionDigits:2})}</td></tr>
+</table>
+
+<div class="footer">
+  <strong>Stop Shop Automotive</strong> &nbsp;|&nbsp; ${publicConfig.collection_address || ''} &nbsp;|&nbsp; WhatsApp: ${publicConfig.contact_whatsapp || ''}
+  <br>Bank: ${publicConfig.bank_name || ''} &nbsp;|&nbsp; Account: ${publicConfig.account_number || ''} &nbsp;|&nbsp; Branch: ${publicConfig.branch_code || ''} &nbsp;|&nbsp; Ref: ${customerDetails.name} StopShop
+</div>
+</body>
+</html>`;
+
+  const win = window.open('', '_blank');
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  setTimeout(() => win.print(), 500);
+}
+
 function startNewOrder() {
   hide('section-confirmation');
+  hide('section-parts');
   show('section-vehicle');
-  cart           = [];
-  currentVariant = '';
+  cart            = [];
+  currentVehicle  = '';
+  currentVariant  = '';
   updateCartDisplay();
+
+  // Reset vehicle dropdowns
+  const makeSelect    = document.getElementById('make-select');
+  const modelSelect   = document.getElementById('model-select');
+  const variantSelect = document.getElementById('variant-select');
+  const yearSelect    = document.getElementById('year-select');
+  makeSelect.value    = '';
+  modelSelect.innerHTML  = '<option value="">— select make first —</option>';
+  variantSelect.innerHTML = '<option value="">— select model first —</option>';
+  yearSelect.innerHTML    = '<option value="">— select variant first —</option>';
+  modelSelect.disabled   = true;
+  variantSelect.disabled = true;
+  yearSelect.disabled    = true;
+  document.getElementById('find-parts-btn').disabled = true;
+
+  // Reset customer fields
   document.getElementById('customer-name').value  = '';
   document.getElementById('customer-phone').value = '';
   document.getElementById('customer-email').value = '';
+
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -490,4 +635,6 @@ function bindEvents() {
   document.getElementById('find-parts-btn').addEventListener('click', findParts);
   document.getElementById('submit-btn').addEventListener('click', submitOrder);
   document.getElementById('new-order-btn').addEventListener('click', startNewOrder);
+  document.getElementById('home-btn').addEventListener('click', startNewOrder);
+  document.getElementById('download-invoice-btn').addEventListener('click', downloadInvoice);
 }
