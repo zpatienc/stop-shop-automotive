@@ -279,7 +279,7 @@ function renderParts(data) {
               ${part.srp_incl_vat ? `<div class="part-srp">${fmt(part.srp_incl_vat)}</div>` : ''}
               <div class="part-price">${fmt(part.price_incl_vat)}</div>
             </div>
-            <button class="btn btn--primary btn--small" onclick="addToCart('${part.ebc_number}', '${escapeAttr(part.grade)}', ${part.price_incl_vat})">
+            <button class="btn btn--primary btn--small" onclick="addToCart('${part.ebc_number}', '${escapeAttr(part.grade)}', ${part.price_incl_vat}, '${escapeAttr(part.description || '')}')">
               Add
             </button>
           </div>`;
@@ -297,12 +297,12 @@ function escapeAttr(str) {
 }
 
 // ── Cart ─────────────────────────────────────────────────────
-function addToCart(ebcNumber, grade, priceInclVat) {
+function addToCart(ebcNumber, grade, priceInclVat, description) {
   const existing = cart.find(i => i.ebc_number === ebcNumber);
   if (existing) {
     existing.qty++;
   } else {
-    cart.push({ ebc_number: ebcNumber, grade, price: priceInclVat, qty: 1 });
+    cart.push({ ebc_number: ebcNumber, grade, description: description || '', price: priceInclVat, qty: 1 });
   }
   updateCartDisplay();
   showOrderSections();
@@ -481,16 +481,29 @@ function downloadInvoice() {
   const { data, customerDetails, cartSnapshot } = lastOrder;
   const today = new Date().toLocaleDateString('en-ZA', { year: 'numeric', month: 'long', day: 'numeric' });
 
+  const SHIPPING_INCL_VAT = 300;
+  const SHIPPING_EXCL_VAT = Math.round(SHIPPING_INCL_VAT / 1.15);
+
   const itemRows = cartSnapshot.map(item =>
     `<tr>
       <td>${item.ebc_number}${item.description ? ' — ' + item.description : ''}<br><small style="color:#666">${item.grade || ''}</small></td>
       <td style="text-align:center">${item.qty}</td>
-      <td style="text-align:right">${fmt(item.price_incl_vat)}</td>
-      <td style="text-align:right">${fmt(item.price_incl_vat * item.qty)}</td>
+      <td style="text-align:right">${fmt(item.price)}</td>
+      <td style="text-align:right">${fmt(item.price * item.qty)}</td>
     </tr>`
   ).join('');
 
+  const shippingRow = `<tr>
+    <td>Courier / Delivery<br><small style="color:#666">Flat rate incl VAT</small></td>
+    <td style="text-align:center">1</td>
+    <td style="text-align:right">${fmt(SHIPPING_INCL_VAT)}</td>
+    <td style="text-align:right">${fmt(SHIPPING_INCL_VAT)}</td>
+  </tr>`;
+
   const subtotalExcl = Math.round(data.total_incl_vat - data.vat_amount);
+  const grandTotalInclVat = data.total_incl_vat + SHIPPING_INCL_VAT;
+  const grandVat = data.vat_amount + (SHIPPING_INCL_VAT - SHIPPING_EXCL_VAT);
+  const grandSubtotalExcl = subtotalExcl + SHIPPING_EXCL_VAT;
 
   const html = `<!DOCTYPE html>
 <html>
@@ -558,7 +571,7 @@ function downloadInvoice() {
     </table>
     <div class="summary-box" style="margin-top:8px">
       <div class="label">Balance Due</div>
-      <div class="amount">ZAR ${data.total_incl_vat.toLocaleString('en-ZA', {minimumFractionDigits:2})}</div>
+      <div class="amount">ZAR ${grandTotalInclVat.toLocaleString('en-ZA', {minimumFractionDigits:2})}</div>
     </div>
   </div>
 </div>
@@ -572,13 +585,13 @@ function downloadInvoice() {
       <th style="text-align:right">Amount</th>
     </tr>
   </thead>
-  <tbody>${itemRows}</tbody>
+  <tbody>${itemRows}${shippingRow}</tbody>
 </table>
 
 <table class="totals">
-  <tr><td>Subtotal (excl VAT)</td><td style="text-align:right">${fmt(subtotalExcl)}</td></tr>
-  <tr><td>VAT (15%)</td><td style="text-align:right">${fmt(data.vat_amount)}</td></tr>
-  <tr class="total-row"><td>Total</td><td style="text-align:right">ZAR ${data.total_incl_vat.toLocaleString('en-ZA', {minimumFractionDigits:2})}</td></tr>
+  <tr><td>Subtotal (excl VAT)</td><td style="text-align:right">${fmt(grandSubtotalExcl)}</td></tr>
+  <tr><td>VAT (15%)</td><td style="text-align:right">${fmt(grandVat)}</td></tr>
+  <tr class="total-row"><td>Total</td><td style="text-align:right">ZAR ${grandTotalInclVat.toLocaleString('en-ZA', {minimumFractionDigits:2})}</td></tr>
 </table>
 
 <div class="footer">
